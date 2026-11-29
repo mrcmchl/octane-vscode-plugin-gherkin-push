@@ -27,6 +27,8 @@
 		"onCommand:visual-studio-code-plugin-for-alm-octane.mySuiteRunSchedulers.refreshEntry",
 		"onCommand:visual-studio-code-plugin-for-alm-octane.mySuiteRunSchedulersRuns.refreshEntry",
 		"onCommand:visual-studio-code-plugin-for-alm-octane.myProcessItems.refreshEntry",
+		"onCommand:visual-studio-code-plugin-for-alm-octane.myTests.upload",
+		"onCommand:visual-studio-code-plugin-for-alm-octane.myTests.createFromFeature",
 		"onCommand:visual-studio-code-plugin-for-alm-octane.myTests.refreshEntry",
 		"onCommand:visual-studio-code-plugin-for-alm-octane.myFeatures.refreshEntry",
 		"onCommand:visual-studio-code-plugin-for-alm-octane.myMentions.refreshEntry",
@@ -55,7 +57,25 @@
 			{
 				"title": "Visual Studio Code plugin for Core Software Delivery Platform",
 				"properties": {
-					"visual-studio-code-plugin-for-alm-octane.logLevel": {
+					"visual-studio-code-plugin-for-alm-octane.gherkin.templates": {
+					"type": "array",
+					"default": [],
+					"scope": "resource",
+					"description": "Optional Gherkin template test and fields to copy for each Octane workspace.",
+					"items": {
+						"type": "object",
+						"required": ["server", "space", "workspace", "testId"],
+						"additionalProperties": false,
+						"properties": {
+							"server": { "type": "string", "description": "Octane server URL without the UI path." },
+							"space": { "type": "string", "pattern": "^[0-9]+$" },
+							"workspace": { "type": "string", "pattern": "^[0-9]+$" },
+							"testId": { "type": "string", "pattern": "^[0-9]+$" },
+							"fields": { "type": "array", "items": { "type": "string" }, "default": ["phase"] }
+						}
+					}
+				},
+				"visual-studio-code-plugin-for-alm-octane.logLevel": {
 						"type": "string",
 						"default": "info",
 						"description": "Specifies log level for extension logs.",
@@ -241,7 +261,22 @@
 					"group": "navigation"
 				}
 			],
+			"explorer/context": [
+				{
+					"command": "visual-studio-code-plugin-for-alm-octane.myTests.upload",
+					"when": "resourceExtname == .feature && visual-studio-code-plugin-for-alm-octane.hasSession"
+				},
+				{
+					"command": "visual-studio-code-plugin-for-alm-octane.myTests.createFromFeature",
+					"when": "resourceExtname == .feature && visual-studio-code-plugin-for-alm-octane.hasSession"
+				}
+			],
 			"view/item/context": [
+				{
+					"command": "visual-studio-code-plugin-for-alm-octane.myTests.upload",
+					"when": "view in visual-studio-code-plugin-for-alm-octane.supportedViews && viewItem == gherkin_test",
+					"group": "octane@6"
+				},
 				{
 					"command": "visual-studio-code-plugin-for-alm-octane.details",
 					"when": "view in visual-studio-code-plugin-for-alm-octane.supportedViews && view != 'myMentions'",
@@ -285,6 +320,14 @@
 			]
 		},
 		"commands": [
+			{
+				"command": "visual-studio-code-plugin-for-alm-octane.myTests.upload",
+				"title": "Octane: Upload Feature File to Existing Gherkin Test"
+			},
+			{
+				"command": "visual-studio-code-plugin-for-alm-octane.myTests.createFromFeature",
+				"title": "Octane: Upload Feature File as New Gherkin Test"
+			},
 			{
 				"command": "visual-studio-code-plugin-for-alm-octane.test",
 				"title": "Test",
@@ -453,6 +496,8 @@
 		"vscode-test": "^1.5.0"
 	},
 	"dependencies": {
+		"@cucumber/gherkin": "^26.2.0",
+		"@cucumber/messages": "^21.0.1",
 		"@microfocus/alm-octane-js-rest-sdk": "^26.1.0",
 		"log4js": "^6.3.0",
 		"node-fetch": "^2.6.1",

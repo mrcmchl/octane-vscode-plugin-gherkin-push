@@ -795,6 +795,70 @@ export class OctaneService {
         return myHeaders;
     }
 
+    public gherkinWorkspace() {
+        const session = this.session;
+        if (!session || !this.isLoggedIn()) {
+            throw new Error('Sign in to Octane before uploading a feature file.');
+        }
+        const client = this.octane;
+        const { uri, space, workSpace } = session.account;
+        const collection = Octane.entityTypes.gherkinTests;
+        const tests = Octane.entityTypes.tests;
+
+        return {
+            server: uri,
+            space,
+            workspace: workSpace,
+            key: JSON.stringify([uri, space, workSpace]),
+            label: `${uri} · space ${space} · workspace ${workSpace}`,
+            isCurrent: () => this.session === session && this.octane === client,
+            fields: async (): Promise<GherkinField[]> => {
+                const result = await client.get(Octane.entityTypes.fieldsMetadata)
+                    .query(Query.field('entity_name').equal('gherkin_test').build())
+                    .execute();
+                return result.data;
+            },
+            references: async (field: GherkinField) => {
+                const options: { id: string; name: string; type: string }[] = [];
+                for (const target of field.field_type_data?.targets ?? []) {
+                    const endpoint = entityTypeApiEndpoint.get(target.type);
+                    if (!endpoint) {
+                        continue;
+                    }
+                    let request = client.get(endpoint).fields('id', 'name').limit(100);
+                    if (target.type === 'list_node' && target.logical_name) {
+                        request = request.query(Query.field('list_root')
+                            .equal(Query.field('logical_name').equal(target.logical_name).build()).build());
+                    }
+                    if (target.type === 'phase') {
+                        request = request.query(Query.field('entity').equal('gherkin_test').build());
+                    }
+                    const result = await request.execute();
+                    options.push(...result.data);
+                }
+                return options;
+            },
+            test: (id: string, fields: string[]) => client.get(collection).at(id).fields(...fields).execute(),
+            create: async (fields: Record<string, unknown>): Promise<string> => {
+                const result = await client.create(collection, fields).execute();
+                const id = String(result?.data?.[0]?.id ?? '');
+                if (!/^\d+$/.test(id)) {
+                    throw new Error('Octane did not return the new test ID. Check the workspace before attempting another creation.');
+                }
+                return id;
+            },
+            read: async (id: string): Promise<string> => {
+                const result = await client.get(tests).at(id).script().execute();
+                return result?.script ?? '';
+            },
+            write: (id: string, script: string) => client.update(tests, {
+                script,
+                comment: 'Uploaded from VS Code',
+                revision_type: 'Minor'
+            }).at(id).script().execute()
+        };
+    }
+
     public async downloadScriptForTest(e: OctaneEntity): Promise<string> {
         try {
             const script = await this.octane.get(Octane.entityTypes.tests).at(e.id).script().execute();
@@ -1079,3 +1143,15 @@ const entityTypeApiEndpoint: Map<string, string> = new Map([
     ['quality_story', Octane.entityTypes.qualityStories],
     ['bdd_spec', 'bdd_specs']
 ]);
+
+export interface GherkinField {
+    name: string;
+    label: string;
+    field_type: string;
+    required?: boolean;
+    editable?: boolean;
+    field_type_data?: {
+        multiple?: boolean;
+        targets?: { type: string; logical_name?: string }[];
+    };
+}

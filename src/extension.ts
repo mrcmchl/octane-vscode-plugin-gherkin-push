@@ -46,6 +46,7 @@ import { MyTestRunsProvider } from './treeview/test-runs-provider';
 import { getLogger } from 'log4js';
 import { registerCommand as registerCopyCommitMessageCommand } from './commands/copy-commit-message';
 import { registerCommand as registerOpenInBrowserCommand } from './commands/open-in-browser';
+import { registerGherkinUploadCommands } from './commands/upload-gherkin';
 import { registerCommand as registerDownloadTestCommand } from './commands/download-test';
 import { registerCommand as registerGlobalSearchCommand } from './commands/global-search';
 import { registerCommand as registerOpenDetailsCommands } from './commands/open-details';
@@ -142,6 +143,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	registerOpenInBrowserCommand(context);
 
 	registerDownloadTestCommand(context);
+	registerGherkinUploadCommands(context);
 
 	registerGlobalSearchCommand(context);
 
