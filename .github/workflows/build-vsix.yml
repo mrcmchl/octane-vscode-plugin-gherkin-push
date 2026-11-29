@@ -1,0 +1,27 @@
+name: Build VSIX
+
+on:
+  push:
+    branches: [feature/gherkin-upload]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Build and package the extension
+        run: npm exec --yes --package=@vscode/vsce@4.1.1 -- vsce package --skip-license --out octane-gherkin-upload.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: octane-gherkin-upload
+          path: octane-gherkin-upload.vsix
+          if-no-files-found: error
